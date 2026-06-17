@@ -1,0 +1,103 @@
+"""lawcheck: property-based algebraic law testing for Python.
+
+Provides ready-made Hypothesis law suites for algebraic structures
+(semigroup, monoid, commutative, functor, monad) with a pluggable equality
+oracle. The equality oracle is always explicit; there is no default ``eq``
+parameter anywhere in lawcheck.
+
+Public API
+----------
+Pure primitives (deterministic, no Hypothesis):
+
+    holds_associative, assert_associative
+    holds_left_identity, assert_left_identity
+    holds_right_identity, assert_right_identity
+    holds_commutative, assert_commutative
+    holds_functor_identity, assert_functor_identity
+    holds_functor_composition, assert_functor_composition
+    holds_monad_left_identity, assert_monad_left_identity
+    holds_monad_right_identity, assert_monad_right_identity
+    holds_monad_associativity, assert_monad_associativity
+
+Hypothesis runners (search for counterexamples):
+
+    verify_semigroup
+    verify_monoid
+    verify_commutative
+    verify_functor
+    verify_monad
+
+Equality oracle helpers:
+
+    value_eq
+    by_repr_eq
+    normalized_eq
+    lifted_eq
+"""
+
+from __future__ import annotations
+
+from lawcheck.oracle import by_repr_eq, lifted_eq, normalized_eq, value_eq
+from lawcheck.primitives import (
+    assert_associative,
+    assert_commutative,
+    assert_functor_composition,
+    assert_functor_identity,
+    assert_left_identity,
+    assert_monad_associativity,
+    assert_monad_left_identity,
+    assert_monad_right_identity,
+    assert_right_identity,
+    holds_associative,
+    holds_commutative,
+    holds_functor_composition,
+    holds_functor_identity,
+    holds_left_identity,
+    holds_monad_associativity,
+    holds_monad_left_identity,
+    holds_monad_right_identity,
+    holds_right_identity,
+)
+from lawcheck.runners import (
+    verify_commutative,
+    verify_functor,
+    verify_monad,
+    verify_monoid,
+    verify_semigroup,
+)
+
+__all__ = [
+    # primitives - holds_*
+    "holds_associative",
+    "holds_left_identity",
+    "holds_right_identity",
+    "holds_commutative",
+    "holds_functor_identity",
+    "holds_functor_composition",
+    "holds_monad_left_identity",
+    "holds_monad_right_identity",
+    "holds_monad_associativity",
+    # primitives - assert_*
+    "assert_associative",
+    "assert_left_identity",
+    "assert_right_identity",
+    "assert_commutative",
+    "assert_functor_identity",
+    "assert_functor_composition",
+    "assert_monad_left_identity",
+    "assert_monad_right_identity",
+    "assert_monad_associativity",
+    # runners
+    "verify_semigroup",
+    "verify_monoid",
+    "verify_commutative",
+    "verify_functor",
+    "verify_monad",
+    # oracle helpers
+    "value_eq",
+    "by_repr_eq",
+    "normalized_eq",
+    "lifted_eq",
+]
+
+__version__ = "0.1.0"

@@ -1,0 +1,235 @@
+"""Hypothesis-powered runners that search for counterexamples at scale.
+
+Each runner accepts a Hypothesis strategy and an explicit equality oracle,
+draws many examples, and applies the corresponding primitive. A counterexample
+causes Hypothesis to raise ``hypothesis.errors.Flaky`` or, more commonly,
+``AssertionError`` with the shrunk minimal falsifying example printed by
+Hypothesis itself.
+
+The runners do NOT call ``hypothesis.settings`` globally; callers can configure
+Hypothesis via the standard ``@settings`` decorator on their own tests or by
+calling ``hypothesis.settings.load_profile``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TypeVar
+
+from hypothesis import given
+from hypothesis.strategies import SearchStrategy
+
+from lawcheck.primitives import (
+    assert_associative,
+    assert_commutative,
+    assert_functor_composition,
+    assert_functor_identity,
+    assert_left_identity,
+    assert_monad_associativity,
+    assert_monad_left_identity,
+    assert_monad_right_identity,
+    assert_right_identity,
+)
+
+T = TypeVar("T")
+A = TypeVar("A")
+B = TypeVar("B")
+
+
+# ---------------------------------------------------------------------------
+# Semigroup
+# ---------------------------------------------------------------------------
+
+
+def verify_semigroup(
+    op: Callable[[T, T], T],
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify the semigroup associativity law.
+
+    Raises on the first minimal counterexample found.
+
+    Parameters
+    ----------
+    op:
+        The binary operation to test.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type.
+    """
+
+    @given(a=strategy, b=strategy, c=strategy)
+    def _check(a: T, b: T, c: T) -> None:
+        assert_associative(op, a, b, c, eq=eq)
+
+    _check()
+
+
+# ---------------------------------------------------------------------------
+# Monoid
+# ---------------------------------------------------------------------------
+
+
+def verify_monoid(
+    op: Callable[[T, T], T],
+    unit: T,
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify the monoid laws (associativity + both identities).
+
+    Parameters
+    ----------
+    op:
+        The binary operation to test.
+    unit:
+        The identity element.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type.
+    """
+
+    @given(a=strategy, b=strategy, c=strategy)
+    def _check_assoc(a: T, b: T, c: T) -> None:
+        assert_associative(op, a, b, c, eq=eq)
+
+    @given(a=strategy)
+    def _check_identity(a: T) -> None:
+        assert_left_identity(op, unit, a, eq=eq)
+        assert_right_identity(op, unit, a, eq=eq)
+
+    _check_assoc()
+    _check_identity()
+
+
+# ---------------------------------------------------------------------------
+# Commutative
+# ---------------------------------------------------------------------------
+
+
+def verify_commutative(
+    op: Callable[[T, T], T],
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify commutativity.
+
+    Combine with ``verify_semigroup`` or ``verify_monoid`` to assert a
+    commutative semigroup or commutative monoid.
+
+    Parameters
+    ----------
+    op:
+        The binary operation to test.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type.
+    """
+
+    @given(a=strategy, b=strategy)
+    def _check(a: T, b: T) -> None:
+        assert_commutative(op, a, b, eq=eq)
+
+    _check()
+
+
+# ---------------------------------------------------------------------------
+# Functor
+# ---------------------------------------------------------------------------
+
+
+def verify_functor(
+    fmap: Callable[..., object],
+    f: Callable[[int], int],
+    g: Callable[[int], int],
+    *,
+    strategy: SearchStrategy[object],
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Use Hypothesis to verify the functor laws (identity + composition).
+
+    The composition law requires concrete ``f`` and ``g`` to compose. For
+    polymorphic law checking over arbitrary carrier types, supply functions
+    that map within the carrier element type.
+
+    Parameters
+    ----------
+    fmap:
+        A function ``(h, fa) -> fb`` that maps ``h`` over the structure.
+    f:
+        Outer composition function (element-level).
+    g:
+        Inner composition function (element-level).
+    strategy:
+        A Hypothesis strategy producing values of the functor type (not the
+        element type).
+    eq:
+        Equality oracle for the functor type.
+    """
+
+    @given(fa=strategy)
+    def _check(fa: object) -> None:
+        assert_functor_identity(fmap, fa, eq=eq)
+        assert_functor_composition(fmap, f, g, fa, eq=eq)
+
+    _check()
+
+
+# ---------------------------------------------------------------------------
+# Monad
+# ---------------------------------------------------------------------------
+
+
+def verify_monad(
+    ret: Callable[[A], object],
+    bind: Callable[[object, Callable[..., object]], object],
+    f_arrow: Callable[[A], object],
+    g_arrow: Callable[[object], object],
+    *,
+    strategy: SearchStrategy[A],
+    monad_strategy: SearchStrategy[object],
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Use Hypothesis to verify the three monad laws.
+
+    Parameters
+    ----------
+    ret:
+        Monadic return/pure: ``A -> M[A]``.
+    bind:
+        Bind: ``(M[A], A -> M[B]) -> M[B]``.
+    f_arrow:
+        A Kleisli arrow ``A -> M[B]`` used in left identity and associativity.
+    g_arrow:
+        A Kleisli arrow ``B -> M[C]`` used in associativity.
+    strategy:
+        A Hypothesis strategy producing plain ``A`` values (for left identity).
+    monad_strategy:
+        A Hypothesis strategy producing ``M[A]`` values (for right identity
+        and associativity).
+    eq:
+        Equality oracle for the monad type.
+    """
+
+    @given(a=strategy)
+    def _check_left_identity(a: A) -> None:
+        assert_monad_left_identity(ret, bind, a, f_arrow, eq=eq)
+
+    @given(ma=monad_strategy)
+    def _check_right_identity(ma: object) -> None:
+        assert_monad_right_identity(ret, bind, ma, eq=eq)
+
+    @given(ma=monad_strategy)
+    def _check_assoc(ma: object) -> None:
+        assert_monad_associativity(bind, ma, f_arrow, g_arrow, eq=eq)
+
+    _check_left_identity()
+    _check_right_identity()
+    _check_assoc()
