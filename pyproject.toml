@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lawcheck"
+version = "0.1.0"
+description = "Property-based algebraic law testing for Python: Hypothesis-driven law suites for semigroups, monoids, functors, applicatives, and monads, with a pluggable equality oracle."
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [
+    {name = "Amaar Chughtai", email = "amaardevx@gmail.com"},
+]
+requires-python = ">=3.10"
+keywords = [
+    "property-based-testing",
+    "hypothesis",
+    "algebra",
+    "monoid",
+    "functor",
+    "monad",
+    "laws",
+    "testing",
+    "semigroup",
+    "applicative",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = ["hypothesis>=6.0.0"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "ruff>=0.4.0",
+    "mypy>=1.9.0",
+    "hypothesis>=6.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/amaar-mc/lawcheck"
+Repository = "https://github.com/amaar-mc/lawcheck"
+Issues = "https://github.com/amaar-mc/lawcheck/issues"
+Changelog = "https://github.com/amaar-mc/lawcheck/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lawcheck"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
