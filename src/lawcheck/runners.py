@@ -20,6 +20,10 @@ from hypothesis import given
 from hypothesis.strategies import SearchStrategy
 
 from lawcheck.primitives import (
+    assert_applicative_composition,
+    assert_applicative_homomorphism,
+    assert_applicative_identity,
+    assert_applicative_interchange,
     assert_associative,
     assert_commutative,
     assert_functor_composition,
@@ -233,3 +237,64 @@ def verify_monad(
     _check_left_identity()
     _check_right_identity()
     _check_assoc()
+
+
+# ---------------------------------------------------------------------------
+# Applicative
+# ---------------------------------------------------------------------------
+
+
+def verify_applicative(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    f: Callable[[object], object],
+    *,
+    value_strategy: SearchStrategy[object],
+    functor_strategy: SearchStrategy[object],
+    ap_strategy: SearchStrategy[object],
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Use Hypothesis to verify the four applicative laws.
+
+    Parameters
+    ----------
+    pure:
+        The applicative pure/return function: ``A -> F[A]``.
+    ap:
+        The applicative ap function: ``(F[A -> B], F[A]) -> F[B]``.
+    f:
+        A plain function ``A -> B`` used in the homomorphism law.
+    value_strategy:
+        A Hypothesis strategy producing plain ``A`` values (for homomorphism
+        and interchange).
+    functor_strategy:
+        A Hypothesis strategy producing ``F[A]`` values (for identity and
+        composition).
+    ap_strategy:
+        A Hypothesis strategy producing ``F[A -> B]`` values (for interchange
+        and composition). The same strategy is used for all function-carrying
+        layers in the composition law.
+    eq:
+        Equality oracle for the applicative type.
+    """
+
+    @given(v=functor_strategy)
+    def _check_identity(v: object) -> None:
+        assert_applicative_identity(pure, ap, v, eq=eq)
+
+    @given(x=value_strategy)
+    def _check_homomorphism(x: object) -> None:
+        assert_applicative_homomorphism(pure, ap, f, x, eq=eq)
+
+    @given(u=ap_strategy, y=value_strategy)
+    def _check_interchange(u: object, y: object) -> None:
+        assert_applicative_interchange(pure, ap, u, y, eq=eq)
+
+    @given(u=ap_strategy, v=ap_strategy, w=functor_strategy)
+    def _check_composition(u: object, v: object, w: object) -> None:
+        assert_applicative_composition(pure, ap, u, v, w, eq=eq)
+
+    _check_identity()
+    _check_homomorphism()
+    _check_interchange()
+    _check_composition()

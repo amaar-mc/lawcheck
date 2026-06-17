@@ -1,9 +1,9 @@
 """lawcheck: property-based algebraic law testing for Python.
 
 Provides ready-made Hypothesis law suites for algebraic structures
-(semigroup, monoid, commutative, functor, monad) with a pluggable equality
-oracle. The equality oracle is always explicit; there is no default ``eq``
-parameter anywhere in lawcheck.
+(semigroup, monoid, commutative, functor, applicative, monad) with a pluggable
+equality oracle. The equality oracle is always explicit; there is no default
+``eq`` parameter anywhere in lawcheck.
 
 Public API
 ----------
@@ -15,6 +15,10 @@ Pure primitives (deterministic, no Hypothesis):
     holds_commutative, assert_commutative
     holds_functor_identity, assert_functor_identity
     holds_functor_composition, assert_functor_composition
+    holds_applicative_identity, assert_applicative_identity
+    holds_applicative_homomorphism, assert_applicative_homomorphism
+    holds_applicative_interchange, assert_applicative_interchange
+    holds_applicative_composition, assert_applicative_composition
     holds_monad_left_identity, assert_monad_left_identity
     holds_monad_right_identity, assert_monad_right_identity
     holds_monad_associativity, assert_monad_associativity
@@ -25,6 +29,7 @@ Hypothesis runners (search for counterexamples):
     verify_monoid
     verify_commutative
     verify_functor
+    verify_applicative
     verify_monad
 
 Equality oracle helpers:
@@ -39,6 +44,10 @@ from __future__ import annotations
 
 from lawcheck.oracle import by_repr_eq, lifted_eq, normalized_eq, value_eq
 from lawcheck.primitives import (
+    assert_applicative_composition,
+    assert_applicative_homomorphism,
+    assert_applicative_identity,
+    assert_applicative_interchange,
     assert_associative,
     assert_commutative,
     assert_functor_composition,
@@ -48,6 +57,10 @@ from lawcheck.primitives import (
     assert_monad_left_identity,
     assert_monad_right_identity,
     assert_right_identity,
+    holds_applicative_composition,
+    holds_applicative_homomorphism,
+    holds_applicative_identity,
+    holds_applicative_interchange,
     holds_associative,
     holds_commutative,
     holds_functor_composition,
@@ -59,6 +72,7 @@ from lawcheck.primitives import (
     holds_right_identity,
 )
 from lawcheck.runners import (
+    verify_applicative,
     verify_commutative,
     verify_functor,
     verify_monad,
@@ -74,6 +88,10 @@ __all__ = [
     "holds_commutative",
     "holds_functor_identity",
     "holds_functor_composition",
+    "holds_applicative_identity",
+    "holds_applicative_homomorphism",
+    "holds_applicative_interchange",
+    "holds_applicative_composition",
     "holds_monad_left_identity",
     "holds_monad_right_identity",
     "holds_monad_associativity",
@@ -84,6 +102,10 @@ __all__ = [
     "assert_commutative",
     "assert_functor_identity",
     "assert_functor_composition",
+    "assert_applicative_identity",
+    "assert_applicative_homomorphism",
+    "assert_applicative_interchange",
+    "assert_applicative_composition",
     "assert_monad_left_identity",
     "assert_monad_right_identity",
     "assert_monad_associativity",
@@ -92,6 +114,7 @@ __all__ = [
     "verify_monoid",
     "verify_commutative",
     "verify_functor",
+    "verify_applicative",
     "verify_monad",
     # oracle helpers
     "value_eq",
@@ -100,4 +123,4 @@ __all__ = [
     "lifted_eq",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

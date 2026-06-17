@@ -249,6 +249,247 @@ def assert_functor_composition(
 
 
 # ---------------------------------------------------------------------------
+# Applicative
+# ---------------------------------------------------------------------------
+
+
+def holds_applicative_identity(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    v: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> bool:
+    """Return True iff ap(pure(id), v) == v under eq.
+
+    Parameters
+    ----------
+    pure:
+        The applicative pure/return function: A -> F[A].
+    ap:
+        The applicative ap function: (F[A -> B], F[A]) -> F[B].
+    v:
+        A concrete value of the applicative type F[A].
+    eq:
+        Equality oracle for the applicative type.
+    """
+
+    def identity(x: object) -> object:
+        return x
+
+    return eq(ap(pure(identity), v), v)
+
+
+def assert_applicative_identity(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    v: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Assert applicative identity law or raise AssertionError."""
+    if not holds_applicative_identity(pure, ap, v, eq=eq):
+
+        def identity(x: object) -> object:
+            return x
+
+        result = ap(pure(identity), v)
+        raise AssertionError(
+            "Applicative identity violated: "
+            f"ap(pure(id), {v!r}) = {result!r}, expected {v!r}"
+        )
+
+
+def holds_applicative_homomorphism(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    f: Callable[[object], object],
+    x: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> bool:
+    """Return True iff ap(pure(f), pure(x)) == pure(f(x)) under eq.
+
+    Parameters
+    ----------
+    pure:
+        The applicative pure/return function: A -> F[A].
+    ap:
+        The applicative ap function: (F[A -> B], F[A]) -> F[B].
+    f:
+        A plain function A -> B.
+    x:
+        A plain value of type A.
+    eq:
+        Equality oracle for the applicative type.
+    """
+    lhs = ap(pure(f), pure(x))
+    rhs = pure(f(x))
+    return eq(lhs, rhs)
+
+
+def assert_applicative_homomorphism(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    f: Callable[[object], object],
+    x: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Assert applicative homomorphism law or raise AssertionError."""
+    if not holds_applicative_homomorphism(pure, ap, f, x, eq=eq):
+        lhs = ap(pure(f), pure(x))
+        rhs = pure(f(x))
+        raise AssertionError(
+            f"Applicative homomorphism violated: "
+            f"ap(pure(f), pure({x!r})) = {lhs!r}, but pure(f({x!r})) = {rhs!r}"
+        )
+
+
+def holds_applicative_interchange(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    u: object,
+    y: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> bool:
+    """Return True iff ap(u, pure(y)) == ap(pure(lambda f: f(y)), u) under eq.
+
+    Parameters
+    ----------
+    pure:
+        The applicative pure/return function: A -> F[A].
+    ap:
+        The applicative ap function: (F[A -> B], F[A]) -> F[B].
+    u:
+        A concrete value of the applicative type F[A -> B].
+    y:
+        A plain value of type A.
+    eq:
+        Equality oracle for the applicative type.
+    """
+    lhs = ap(u, pure(y))
+
+    def apply_to_y(fn: object) -> object:
+        assert callable(fn)
+        return fn(y)
+
+    rhs = ap(pure(apply_to_y), u)
+    return eq(lhs, rhs)
+
+
+def assert_applicative_interchange(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    u: object,
+    y: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Assert applicative interchange law or raise AssertionError."""
+    if not holds_applicative_interchange(pure, ap, u, y, eq=eq):
+        lhs = ap(u, pure(y))
+
+        def apply_to_y(fn: object) -> object:
+            assert callable(fn)
+            return fn(y)
+
+        rhs = ap(pure(apply_to_y), u)
+        raise AssertionError(
+            f"Applicative interchange violated: "
+            f"ap({u!r}, pure({y!r})) = {lhs!r}, "
+            f"but ap(pure(lambda f: f({y!r})), {u!r}) = {rhs!r}"
+        )
+
+
+def holds_applicative_composition(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    u: object,
+    v: object,
+    w: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> bool:
+    """Return True iff ap(ap(ap(pure(compose), u), v), w) == ap(u, ap(v, w)) under eq.
+
+    Here compose = lambda f: lambda g: lambda x: f(g(x)).
+
+    Parameters
+    ----------
+    pure:
+        The applicative pure/return function: A -> F[A].
+    ap:
+        The applicative ap function: (F[A -> B], F[A]) -> F[B].
+    u:
+        A concrete value F[B -> C].
+    v:
+        A concrete value F[A -> B].
+    w:
+        A concrete value F[A].
+    eq:
+        Equality oracle for the applicative type.
+    """
+
+    def compose(f: object) -> object:
+        assert callable(f)
+
+        def with_g(g: object) -> object:
+            assert callable(g)
+
+            def applied(x: object) -> object:
+                return f(g(x))
+
+            return applied
+
+        return with_g
+
+    lhs = ap(ap(ap(pure(compose), u), v), w)
+    rhs = ap(u, ap(v, w))
+    return eq(lhs, rhs)
+
+
+def assert_applicative_composition(
+    pure: Callable[[object], object],
+    ap: Callable[[object, object], object],
+    u: object,
+    v: object,
+    w: object,
+    *,
+    eq: Callable[[object, object], bool],
+) -> None:
+    """Assert applicative composition law or raise AssertionError."""
+    if not holds_applicative_composition(pure, ap, u, v, w, eq=eq):
+
+        def compose(f: object) -> object:
+            assert callable(f)
+
+            def with_g(g: object) -> object:
+                assert callable(g)
+
+                def applied(x: object) -> object:
+                    return f(g(x))
+
+                return applied
+
+            return with_g
+
+        lhs = ap(ap(ap(pure(compose), u), v), w)
+        rhs = ap(u, ap(v, w))
+        raise AssertionError(
+            f"Applicative composition violated: "
+            f"ap(ap(ap(pure(compose), {u!r}), {v!r}), {w!r}) = {lhs!r}, "
+            f"but ap({u!r}, ap({v!r}, {w!r})) = {rhs!r}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Monad
+# ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
 # Monad
 # ---------------------------------------------------------------------------
 

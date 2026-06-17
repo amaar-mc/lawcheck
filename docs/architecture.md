@@ -95,6 +95,22 @@ eq(fmap(f . g, fa), fmap(f, fmap(g, fa)))  # composition
 
 where `id = lambda x: x` and `f . g = lambda x: f(g(x))`.
 
+### Applicative
+
+An Applicative is given by `pure: A -> F[A]` and `ap: (F[A -> B], F[A]) -> F[B]`.
+
+For all `u`, `v`, `w`, `x`, `y`:
+
+```
+eq(ap(pure(id), v), v)                          # identity
+eq(ap(pure(f), pure(x)), pure(f(x)))            # homomorphism
+eq(ap(u, pure(y)), ap(pure(lambda f: f(y)), u)) # interchange
+eq(ap(ap(ap(pure(compose), u), v), w),
+   ap(u, ap(v, w)))                             # composition
+```
+
+where `compose = lambda f: lambda g: lambda x: f(g(x))`.
+
 ### Monad
 
 For all `a`, `ma`:
@@ -124,5 +140,4 @@ lawcheck follows a strict no-defaults rule for all domain-specific parameters. W
 
 ## Deferred work
 
-- Applicative laws (identity, homomorphism, interchange, composition): deferred from v0.1.0 to maintain focus. The applicative laws require a more involved signature (pure/ap in addition to fmap) and their testing is slightly more complex. They are the natural next addition.
 - A pytest plugin for automatic law test collection: possible but risks flakiness if the plugin introduces test isolation issues. Noted as future work.

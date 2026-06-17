@@ -4,7 +4,7 @@
   <img src="assets/logo.png" alt="lawcheck logo" width="160">
 </p>
 
-Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, functors, and monads, with a pluggable equality oracle.
+Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, functors, applicatives, and monads, with a pluggable equality oracle.
 
 ## The problem
 
@@ -55,10 +55,10 @@ verify_semigroup(operator.sub, strategy=st.integers(), eq=operator.eq)
 # Raises with Hypothesis's shrunk minimal counterexample
 ```
 
-### Functor and monad laws
+### Functor, applicative, and monad laws
 
 ```python
-from lawcheck import verify_functor, verify_monad
+from lawcheck import verify_functor, verify_applicative, verify_monad
 
 # fmap: (f: A -> B, fa: F[A]) -> F[B]
 verify_functor(
@@ -66,6 +66,17 @@ verify_functor(
     f=lambda x: x * 2,
     g=lambda x: x + 1,
     strategy=my_strategy,
+    eq=my_eq,
+)
+
+# pure: A -> F[A];  ap: (F[A -> B], F[A]) -> F[B]
+verify_applicative(
+    my_pure,
+    my_ap,
+    lambda x: x * 2,
+    value_strategy=st.integers(),
+    functor_strategy=my_fa_strategy,
+    ap_strategy=my_fn_strategy,
     eq=my_eq,
 )
 
@@ -103,6 +114,7 @@ value_eq(1, 1)  # True
 | Monoid | Associativity + left identity + right identity |
 | Commutative | `a op b == b op a` |
 | Functor | Identity: `fmap(id) == id`; Composition: `fmap(f.g) == fmap(f).fmap(g)` |
+| Applicative | Identity: `ap(pure(id), v) == v`; Homomorphism: `ap(pure(f), pure(x)) == pure(f(x))`; Interchange: `ap(u, pure(y)) == ap(pure(lambda f: f(y)), u)`; Composition: `ap(ap(ap(pure(compose), u), v), w) == ap(u, ap(v, w))` |
 | Monad | Left identity, right identity, associativity of bind |
 
 ## The `eq` parameter is required everywhere

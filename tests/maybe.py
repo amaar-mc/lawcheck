@@ -57,3 +57,15 @@ def maybe_eq(a: Maybe[A], b: Maybe[A]) -> bool:
     if isinstance(a, Just) and isinstance(b, Just):
         return a.value == b.value
     return isinstance(a, Nothing) and isinstance(b, Nothing)
+
+
+def maybe_pure(a: A) -> Maybe[A]:
+    """Applicative pure for Maybe: wrap a value in Just."""
+    return Just(a)
+
+
+def maybe_ap(mf: Maybe[Callable[[A], B]], ma: Maybe[A]) -> Maybe[B]:
+    """Applicative ap for Maybe: apply a wrapped function to a wrapped value."""
+    if isinstance(mf, Just) and isinstance(ma, Just):
+        return Just(mf.value(ma.value))
+    return NOTHING
