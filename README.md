@@ -1,5 +1,9 @@
 # lawcheck
 
+<p align="center">
+  <img src="assets/logo.png" alt="lawcheck logo" width="160">
+</p>
+
 Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, functors, and monads, with a pluggable equality oracle.
 
 ## The problem

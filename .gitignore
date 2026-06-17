@@ -35,3 +35,6 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+
+# uv lockfile (library: not committed)
+uv.lock
