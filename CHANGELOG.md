@@ -22,11 +22,6 @@ lawcheck uses [semantic versioning](https://semver.org/).
   passes all four laws; `broken_ap` (always returns Nothing) is caught by
   identity and homomorphism; custom eq oracle is honored.
 
-### Note
-
-PyPI publication is pending new-project quota approval. The dist artifact
-is built and twine-checked; publication will proceed once the quota clears.
-
 ## [0.1.0] - 2026-06-17
 
 ### Added
