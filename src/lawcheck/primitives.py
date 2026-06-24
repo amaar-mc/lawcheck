@@ -485,8 +485,191 @@ def assert_applicative_composition(
 
 
 # ---------------------------------------------------------------------------
-# Monad
+# Eq (equivalence relation)
 # ---------------------------------------------------------------------------
+#
+# An equality predicate ``eq(a, b) -> bool`` is itself the object under test
+# here, so unlike the algebraic bundles above there is no separate equality
+# oracle argument: ``eq`` plays both roles. The three laws below are exactly
+# the axioms of an equivalence relation.
+
+
+def holds_eq_reflexive(
+    eq: Callable[[T, T], bool],
+    x: T,
+) -> bool:
+    """Return True iff eq(x, x)."""
+    return eq(x, x)
+
+
+def assert_eq_reflexive(
+    eq: Callable[[T, T], bool],
+    x: T,
+) -> None:
+    """Assert reflexivity of eq or raise AssertionError with the witness."""
+    if not holds_eq_reflexive(eq, x):
+        raise AssertionError(
+            f"Eq reflexivity violated: eq({x!r}, {x!r}) = False, expected True"
+        )
+
+
+def holds_eq_symmetric(
+    eq: Callable[[T, T], bool],
+    x: T,
+    y: T,
+) -> bool:
+    """Return True iff eq(x, y) == eq(y, x)."""
+    return eq(x, y) == eq(y, x)
+
+
+def assert_eq_symmetric(
+    eq: Callable[[T, T], bool],
+    x: T,
+    y: T,
+) -> None:
+    """Assert symmetry of eq or raise AssertionError with the falsifying pair."""
+    if not holds_eq_symmetric(eq, x, y):
+        forward = eq(x, y)
+        backward = eq(y, x)
+        raise AssertionError(
+            f"Eq symmetry violated: "
+            f"eq({x!r}, {y!r}) = {forward!r}, but eq({y!r}, {x!r}) = {backward!r}"
+        )
+
+
+def holds_eq_transitive(
+    eq: Callable[[T, T], bool],
+    x: T,
+    y: T,
+    z: T,
+) -> bool:
+    """Return True iff (eq(x, y) and eq(y, z)) implies eq(x, z)."""
+    if eq(x, y) and eq(y, z):
+        return eq(x, z)
+    return True
+
+
+def assert_eq_transitive(
+    eq: Callable[[T, T], bool],
+    x: T,
+    y: T,
+    z: T,
+) -> None:
+    """Assert transitivity of eq or raise AssertionError with the witness triple."""
+    if not holds_eq_transitive(eq, x, y, z):
+        raise AssertionError(
+            f"Eq transitivity violated: "
+            f"eq({x!r}, {y!r}) = True and eq({y!r}, {z!r}) = True, "
+            f"but eq({x!r}, {z!r}) = False"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Ord (total order)
+# ---------------------------------------------------------------------------
+#
+# Given a less-than-or-equal predicate ``le(a, b) -> bool`` and an equality
+# predicate ``eq``, these are the axioms of a total (linear) order. Antisymmetry
+# is stated up to ``eq`` (le(x, y) and le(y, x) implies eq(x, y)), so the
+# equality oracle is threaded through exactly as it is in the algebraic bundles.
+
+
+def holds_order_reflexive(
+    le: Callable[[T, T], bool],
+    x: T,
+) -> bool:
+    """Return True iff le(x, x)."""
+    return le(x, x)
+
+
+def assert_order_reflexive(
+    le: Callable[[T, T], bool],
+    x: T,
+) -> None:
+    """Assert reflexivity of le or raise AssertionError with the witness."""
+    if not holds_order_reflexive(le, x):
+        raise AssertionError(
+            f"Order reflexivity violated: le({x!r}, {x!r}) = False, expected True"
+        )
+
+
+def holds_order_antisymmetric(
+    le: Callable[[T, T], bool],
+    x: T,
+    y: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff (le(x, y) and le(y, x)) implies eq(x, y)."""
+    if le(x, y) and le(y, x):
+        return eq(x, y)
+    return True
+
+
+def assert_order_antisymmetric(
+    le: Callable[[T, T], bool],
+    x: T,
+    y: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert antisymmetry of le up to eq or raise AssertionError."""
+    if not holds_order_antisymmetric(le, x, y, eq=eq):
+        raise AssertionError(
+            f"Order antisymmetry violated: "
+            f"le({x!r}, {y!r}) = True and le({y!r}, {x!r}) = True, "
+            f"but eq({x!r}, {y!r}) = False"
+        )
+
+
+def holds_order_transitive(
+    le: Callable[[T, T], bool],
+    x: T,
+    y: T,
+    z: T,
+) -> bool:
+    """Return True iff (le(x, y) and le(y, z)) implies le(x, z)."""
+    if le(x, y) and le(y, z):
+        return le(x, z)
+    return True
+
+
+def assert_order_transitive(
+    le: Callable[[T, T], bool],
+    x: T,
+    y: T,
+    z: T,
+) -> None:
+    """Assert transitivity of le or raise AssertionError with the witness triple."""
+    if not holds_order_transitive(le, x, y, z):
+        raise AssertionError(
+            f"Order transitivity violated: "
+            f"le({x!r}, {y!r}) = True and le({y!r}, {z!r}) = True, "
+            f"but le({x!r}, {z!r}) = False"
+        )
+
+
+def holds_order_total(
+    le: Callable[[T, T], bool],
+    x: T,
+    y: T,
+) -> bool:
+    """Return True iff le(x, y) or le(y, x) (the connex / totality property)."""
+    return le(x, y) or le(y, x)
+
+
+def assert_order_total(
+    le: Callable[[T, T], bool],
+    x: T,
+    y: T,
+) -> None:
+    """Assert totality of le or raise AssertionError with the incomparable pair."""
+    if not holds_order_total(le, x, y):
+        raise AssertionError(
+            f"Order totality violated: "
+            f"le({x!r}, {y!r}) = False and le({y!r}, {x!r}) = False; "
+            f"{x!r} and {y!r} are incomparable"
+        )
 
 
 # ---------------------------------------------------------------------------

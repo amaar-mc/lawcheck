@@ -1,7 +1,8 @@
 """lawcheck: property-based algebraic law testing for Python.
 
 Provides ready-made Hypothesis law suites for algebraic structures
-(semigroup, monoid, commutative, functor, applicative, monad) with a pluggable
+(semigroup, monoid, commutative, functor, applicative, monad) and relational
+structures (Eq equivalence relations, Ord total orders) with a pluggable
 equality oracle. The equality oracle is always explicit; there is no default
 ``eq`` parameter anywhere in lawcheck.
 
@@ -22,6 +23,13 @@ Pure primitives (deterministic, no Hypothesis):
     holds_monad_left_identity, assert_monad_left_identity
     holds_monad_right_identity, assert_monad_right_identity
     holds_monad_associativity, assert_monad_associativity
+    holds_eq_reflexive, assert_eq_reflexive
+    holds_eq_symmetric, assert_eq_symmetric
+    holds_eq_transitive, assert_eq_transitive
+    holds_order_reflexive, assert_order_reflexive
+    holds_order_antisymmetric, assert_order_antisymmetric
+    holds_order_transitive, assert_order_transitive
+    holds_order_total, assert_order_total
 
 Hypothesis runners (search for counterexamples):
 
@@ -31,6 +39,8 @@ Hypothesis runners (search for counterexamples):
     verify_functor
     verify_applicative
     verify_monad
+    verify_eq
+    verify_order
 
 Equality oracle helpers:
 
@@ -50,12 +60,19 @@ from lawcheck.primitives import (
     assert_applicative_interchange,
     assert_associative,
     assert_commutative,
+    assert_eq_reflexive,
+    assert_eq_symmetric,
+    assert_eq_transitive,
     assert_functor_composition,
     assert_functor_identity,
     assert_left_identity,
     assert_monad_associativity,
     assert_monad_left_identity,
     assert_monad_right_identity,
+    assert_order_antisymmetric,
+    assert_order_reflexive,
+    assert_order_total,
+    assert_order_transitive,
     assert_right_identity,
     holds_applicative_composition,
     holds_applicative_homomorphism,
@@ -63,20 +80,29 @@ from lawcheck.primitives import (
     holds_applicative_interchange,
     holds_associative,
     holds_commutative,
+    holds_eq_reflexive,
+    holds_eq_symmetric,
+    holds_eq_transitive,
     holds_functor_composition,
     holds_functor_identity,
     holds_left_identity,
     holds_monad_associativity,
     holds_monad_left_identity,
     holds_monad_right_identity,
+    holds_order_antisymmetric,
+    holds_order_reflexive,
+    holds_order_total,
+    holds_order_transitive,
     holds_right_identity,
 )
 from lawcheck.runners import (
     verify_applicative,
     verify_commutative,
+    verify_eq,
     verify_functor,
     verify_monad,
     verify_monoid,
+    verify_order,
     verify_semigroup,
 )
 
@@ -95,6 +121,13 @@ __all__ = [
     "holds_monad_left_identity",
     "holds_monad_right_identity",
     "holds_monad_associativity",
+    "holds_eq_reflexive",
+    "holds_eq_symmetric",
+    "holds_eq_transitive",
+    "holds_order_reflexive",
+    "holds_order_antisymmetric",
+    "holds_order_transitive",
+    "holds_order_total",
     # primitives - assert_*
     "assert_associative",
     "assert_left_identity",
@@ -109,6 +142,13 @@ __all__ = [
     "assert_monad_left_identity",
     "assert_monad_right_identity",
     "assert_monad_associativity",
+    "assert_eq_reflexive",
+    "assert_eq_symmetric",
+    "assert_eq_transitive",
+    "assert_order_reflexive",
+    "assert_order_antisymmetric",
+    "assert_order_transitive",
+    "assert_order_total",
     # runners
     "verify_semigroup",
     "verify_monoid",
@@ -116,6 +156,8 @@ __all__ = [
     "verify_functor",
     "verify_applicative",
     "verify_monad",
+    "verify_eq",
+    "verify_order",
     # oracle helpers
     "value_eq",
     "by_repr_eq",
@@ -123,4 +165,4 @@ __all__ = [
     "lifted_eq",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

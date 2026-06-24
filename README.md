@@ -4,7 +4,7 @@
   <img src="assets/logo.png" alt="lawcheck logo" width="160">
 </p>
 
-Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, functors, applicatives, and monads, with a pluggable equality oracle.
+Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, functors, applicatives, monads, equivalence relations (Eq), and total orders (Ord), with a pluggable equality oracle.
 
 ## The problem
 
@@ -91,6 +91,29 @@ verify_monad(
 )
 ```
 
+### Eq and Ord laws
+
+```python
+import operator
+from hypothesis import strategies as st
+from lawcheck import verify_eq, verify_order
+
+# Eq: reflexivity, symmetry, transitivity of an equality predicate
+verify_eq(operator.eq, strategy=st.integers())
+
+# A broken relation (equal if within 1) is reflexive and symmetric but not
+# transitive, so verify_eq finds a counterexample:
+verify_eq(lambda a, b: abs(a - b) <= 1, strategy=st.integers(min_value=0, max_value=10))
+# Raises: Eq transitivity violated
+
+# Ord: reflexivity, antisymmetry (up to eq), transitivity, totality of a <=
+verify_order(operator.le, strategy=st.integers(), eq=operator.eq)
+
+# Divisibility is only a partial order; 2 and 3 are incomparable, so totality fails:
+verify_order(lambda a, b: b % a == 0, strategy=st.integers(min_value=2, max_value=12), eq=operator.eq)
+# Raises: Order totality violated
+```
+
 ### Pluggable equality oracle
 
 ```python
@@ -116,6 +139,8 @@ value_eq(1, 1)  # True
 | Functor | Identity: `fmap(id) == id`; Composition: `fmap(f.g) == fmap(f).fmap(g)` |
 | Applicative | Identity: `ap(pure(id), v) == v`; Homomorphism: `ap(pure(f), pure(x)) == pure(f(x))`; Interchange: `ap(u, pure(y)) == ap(pure(lambda f: f(y)), u)`; Composition: `ap(ap(ap(pure(compose), u), v), w) == ap(u, ap(v, w))` |
 | Monad | Left identity, right identity, associativity of bind |
+| Eq | Reflexivity: `eq(x, x)`; Symmetry: `eq(x, y) == eq(y, x)`; Transitivity: `eq(x, y) and eq(y, z) implies eq(x, z)` |
+| Ord | Reflexivity: `le(x, x)`; Antisymmetry: `le(x, y) and le(y, x) implies eq(x, y)`; Transitivity: `le(x, y) and le(y, z) implies le(x, z)`; Totality: `le(x, y) or le(y, x)` |
 
 ## The `eq` parameter is required everywhere
 

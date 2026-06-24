@@ -26,12 +26,19 @@ from lawcheck.primitives import (
     assert_applicative_interchange,
     assert_associative,
     assert_commutative,
+    assert_eq_reflexive,
+    assert_eq_symmetric,
+    assert_eq_transitive,
     assert_functor_composition,
     assert_functor_identity,
     assert_left_identity,
     assert_monad_associativity,
     assert_monad_left_identity,
     assert_monad_right_identity,
+    assert_order_antisymmetric,
+    assert_order_reflexive,
+    assert_order_total,
+    assert_order_transitive,
     assert_right_identity,
 )
 
@@ -298,3 +305,92 @@ def verify_applicative(
     _check_homomorphism()
     _check_interchange()
     _check_composition()
+
+
+# ---------------------------------------------------------------------------
+# Eq (equivalence relation)
+# ---------------------------------------------------------------------------
+
+
+def verify_eq(
+    eq: Callable[[T, T], bool],
+    *,
+    strategy: SearchStrategy[T],
+) -> None:
+    """Use Hypothesis to verify the three equivalence-relation laws for ``eq``.
+
+    Checks reflexivity, symmetry, and transitivity. Raises on the first minimal
+    counterexample found. Here ``eq`` is the relation under test, so it is not a
+    separate oracle argument: it appears once.
+
+    Parameters
+    ----------
+    eq:
+        The equality predicate ``(a, b) -> bool`` to test.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    """
+
+    @given(x=strategy)
+    def _check_reflexive(x: T) -> None:
+        assert_eq_reflexive(eq, x)
+
+    @given(x=strategy, y=strategy)
+    def _check_symmetric(x: T, y: T) -> None:
+        assert_eq_symmetric(eq, x, y)
+
+    @given(x=strategy, y=strategy, z=strategy)
+    def _check_transitive(x: T, y: T, z: T) -> None:
+        assert_eq_transitive(eq, x, y, z)
+
+    _check_reflexive()
+    _check_symmetric()
+    _check_transitive()
+
+
+# ---------------------------------------------------------------------------
+# Ord (total order)
+# ---------------------------------------------------------------------------
+
+
+def verify_order(
+    le: Callable[[T, T], bool],
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify the four total-order laws for ``le``.
+
+    Checks reflexivity, antisymmetry (up to ``eq``), transitivity, and totality
+    (the connex property). Raises on the first minimal counterexample found.
+
+    Parameters
+    ----------
+    le:
+        The less-than-or-equal predicate ``(a, b) -> bool`` to test.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type, used by the antisymmetry law.
+    """
+
+    @given(x=strategy)
+    def _check_reflexive(x: T) -> None:
+        assert_order_reflexive(le, x)
+
+    @given(x=strategy, y=strategy)
+    def _check_antisymmetric(x: T, y: T) -> None:
+        assert_order_antisymmetric(le, x, y, eq=eq)
+
+    @given(x=strategy, y=strategy, z=strategy)
+    def _check_transitive(x: T, y: T, z: T) -> None:
+        assert_order_transitive(le, x, y, z)
+
+    @given(x=strategy, y=strategy)
+    def _check_total(x: T, y: T) -> None:
+        assert_order_total(le, x, y)
+
+    _check_reflexive()
+    _check_antisymmetric()
+    _check_transitive()
+    _check_total()

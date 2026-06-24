@@ -5,6 +5,26 @@ All notable changes to lawcheck are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 lawcheck uses [semantic versioning](https://semver.org/).
 
+## [0.3.0] - 2026-06-23
+
+### Added
+
+- Eq laws (equivalence relation on a type given an equality predicate
+  `eq(a, b) -> bool`): three pure primitives (`holds_eq_reflexive`,
+  `holds_eq_symmetric`, `holds_eq_transitive`) and their `assert_*`
+  counterparts, plus the `verify_eq` Hypothesis runner. Because `eq` is itself
+  the relation under test, it is not a separate oracle argument here.
+- Ord / total-order laws (given a `le(a, b) -> bool`): four pure primitives
+  (`holds_order_reflexive`, `holds_order_antisymmetric`,
+  `holds_order_transitive`, `holds_order_total`) and their `assert_*`
+  counterparts, plus the `verify_order` Hypothesis runner. Antisymmetry is
+  stated up to `eq` (`le(x, y) and le(y, x) implies eq(x, y)`), so the equality
+  oracle is threaded through consistently with the algebraic bundles.
+- Meta-tests: int/float/str equality passes all three Eq laws; a "within 1"
+  relation is caught failing transitivity; integer `<=` passes all four Ord
+  laws; divisibility is caught failing totality and an absolute-value preorder
+  is caught failing antisymmetry.
+
 ## [0.2.0] - 2026-06-17
 
 ### Added
