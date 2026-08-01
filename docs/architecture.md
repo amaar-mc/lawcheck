@@ -84,6 +84,41 @@ eq(op(a, b), op(b, a))  # commutativity
 
 Applicable to any binary operation: combine with `verify_semigroup` or `verify_monoid` to assert a commutative semigroup/monoid.
 
+### Group
+
+Monoid laws, plus for all `x`:
+
+```
+eq(op(x, inverse(x)), identity)   # left inverse
+eq(op(inverse(x), x), identity)   # right inverse
+```
+
+`verify_group` checks the underlying Monoid laws (associativity, left and
+right identity) in addition to both inverse laws, so a group is verified as a
+whole rather than assuming the monoid part separately.
+
+### Abelian group
+
+Group laws, plus commutativity. `verify_abelian_group` calls `verify_group`
+and `verify_commutative`, reusing the existing commutativity law rather than
+duplicating it.
+
+### Semiring
+
+Given two binary operations `add` and `mul` with identities `zero` and `one`:
+
+```
+# additive commutative monoid (add, zero)
+# multiplicative monoid (mul, one)
+eq(mul(a, add(b, c)), add(mul(a, b), mul(a, c)))  # left distributivity
+eq(mul(add(a, b), c), add(mul(a, c), mul(b, c)))  # right distributivity
+eq(mul(zero, x), zero)                            # left annihilation
+eq(mul(x, zero), zero)                            # right annihilation
+```
+
+`verify_semiring` checks the additive commutative monoid, the multiplicative
+monoid, both distributivity laws, and both annihilation laws.
+
 ### Functor
 
 For all `fa` in the functor type:

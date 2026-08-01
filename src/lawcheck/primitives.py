@@ -155,6 +155,198 @@ def assert_commutative(
 
 
 # ---------------------------------------------------------------------------
+# Group (inverse laws, on top of Monoid)
+# ---------------------------------------------------------------------------
+
+
+def holds_left_inverse(
+    op: Callable[[T, T], T],
+    inverse: Callable[[T], T],
+    identity: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff op(x, inverse(x)) == identity under eq."""
+    return eq(op(x, inverse(x)), identity)
+
+
+def assert_left_inverse(
+    op: Callable[[T, T], T],
+    inverse: Callable[[T], T],
+    identity: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert the left inverse law or raise AssertionError."""
+    if not holds_left_inverse(op, inverse, identity, x, eq=eq):
+        result = op(x, inverse(x))
+        raise AssertionError(
+            f"Left inverse violated: op({x!r}, inverse({x!r})) = {result!r}, "
+            f"expected identity {identity!r}"
+        )
+
+
+def holds_right_inverse(
+    op: Callable[[T, T], T],
+    inverse: Callable[[T], T],
+    identity: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff op(inverse(x), x) == identity under eq."""
+    return eq(op(inverse(x), x), identity)
+
+
+def assert_right_inverse(
+    op: Callable[[T, T], T],
+    inverse: Callable[[T], T],
+    identity: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert the right inverse law or raise AssertionError."""
+    if not holds_right_inverse(op, inverse, identity, x, eq=eq):
+        result = op(inverse(x), x)
+        raise AssertionError(
+            f"Right inverse violated: op(inverse({x!r}), {x!r}) = {result!r}, "
+            f"expected identity {identity!r}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Semiring (distributivity and annihilation, over add/mul with zero/one)
+# ---------------------------------------------------------------------------
+
+
+def holds_left_distributive(
+    add: Callable[[T, T], T],
+    mul: Callable[[T, T], T],
+    a: T,
+    b: T,
+    c: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff mul(a, add(b, c)) == add(mul(a, b), mul(a, c)) under eq."""
+    lhs = mul(a, add(b, c))
+    rhs = add(mul(a, b), mul(a, c))
+    return eq(lhs, rhs)
+
+
+def assert_left_distributive(
+    add: Callable[[T, T], T],
+    mul: Callable[[T, T], T],
+    a: T,
+    b: T,
+    c: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert left distributivity of mul over add or raise AssertionError."""
+    if not holds_left_distributive(add, mul, a, b, c, eq=eq):
+        lhs = mul(a, add(b, c))
+        rhs = add(mul(a, b), mul(a, c))
+        raise AssertionError(
+            f"Left distributivity violated: "
+            f"mul({a!r}, add({b!r}, {c!r})) = {lhs!r}, "
+            f"but add(mul({a!r}, {b!r}), mul({a!r}, {c!r})) = {rhs!r}"
+        )
+
+
+def holds_right_distributive(
+    add: Callable[[T, T], T],
+    mul: Callable[[T, T], T],
+    a: T,
+    b: T,
+    c: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff mul(add(a, b), c) == add(mul(a, c), mul(b, c)) under eq."""
+    lhs = mul(add(a, b), c)
+    rhs = add(mul(a, c), mul(b, c))
+    return eq(lhs, rhs)
+
+
+def assert_right_distributive(
+    add: Callable[[T, T], T],
+    mul: Callable[[T, T], T],
+    a: T,
+    b: T,
+    c: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert right distributivity of mul over add or raise AssertionError."""
+    if not holds_right_distributive(add, mul, a, b, c, eq=eq):
+        lhs = mul(add(a, b), c)
+        rhs = add(mul(a, c), mul(b, c))
+        raise AssertionError(
+            f"Right distributivity violated: "
+            f"mul(add({a!r}, {b!r}), {c!r}) = {lhs!r}, "
+            f"but add(mul({a!r}, {c!r}), mul({b!r}, {c!r})) = {rhs!r}"
+        )
+
+
+def holds_left_annihilation(
+    mul: Callable[[T, T], T],
+    zero: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff mul(zero, x) == zero under eq."""
+    return eq(mul(zero, x), zero)
+
+
+def assert_left_annihilation(
+    mul: Callable[[T, T], T],
+    zero: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert left annihilation by zero or raise AssertionError."""
+    if not holds_left_annihilation(mul, zero, x, eq=eq):
+        result = mul(zero, x)
+        raise AssertionError(
+            f"Left annihilation violated: mul({zero!r}, {x!r}) = {result!r}, "
+            f"expected zero {zero!r}"
+        )
+
+
+def holds_right_annihilation(
+    mul: Callable[[T, T], T],
+    zero: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> bool:
+    """Return True iff mul(x, zero) == zero under eq."""
+    return eq(mul(x, zero), zero)
+
+
+def assert_right_annihilation(
+    mul: Callable[[T, T], T],
+    zero: T,
+    x: T,
+    *,
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Assert right annihilation by zero or raise AssertionError."""
+    if not holds_right_annihilation(mul, zero, x, eq=eq):
+        result = mul(x, zero)
+        raise AssertionError(
+            f"Right annihilation violated: mul({x!r}, {zero!r}) = {result!r}, "
+            f"expected zero {zero!r}"
+        )
+
+
+# ---------------------------------------------------------------------------
 # Functor
 # ---------------------------------------------------------------------------
 

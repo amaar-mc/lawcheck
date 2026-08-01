@@ -31,7 +31,10 @@ from lawcheck.primitives import (
     assert_eq_transitive,
     assert_functor_composition,
     assert_functor_identity,
+    assert_left_annihilation,
+    assert_left_distributive,
     assert_left_identity,
+    assert_left_inverse,
     assert_monad_associativity,
     assert_monad_left_identity,
     assert_monad_right_identity,
@@ -39,7 +42,10 @@ from lawcheck.primitives import (
     assert_order_reflexive,
     assert_order_total,
     assert_order_transitive,
+    assert_right_annihilation,
+    assert_right_distributive,
     assert_right_identity,
+    assert_right_inverse,
 )
 
 T = TypeVar("T")
@@ -149,6 +155,132 @@ def verify_commutative(
         assert_commutative(op, a, b, eq=eq)
 
     _check()
+
+
+# ---------------------------------------------------------------------------
+# Group (Monoid + inverse)
+# ---------------------------------------------------------------------------
+
+
+def verify_group(
+    op: Callable[[T, T], T],
+    unit: T,
+    inverse: Callable[[T], T],
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify the group laws.
+
+    A group is a monoid with an inverse, so this also verifies the underlying
+    Monoid laws (associativity, left and right identity) in addition to left
+    and right inverse, checking the group as a whole.
+
+    Parameters
+    ----------
+    op:
+        The binary operation to test.
+    unit:
+        The identity element.
+    inverse:
+        The inverse function: A -> A.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type.
+    """
+
+    @given(a=strategy)
+    def _check_inverse(a: T) -> None:
+        assert_left_inverse(op, inverse, unit, a, eq=eq)
+        assert_right_inverse(op, inverse, unit, a, eq=eq)
+
+    verify_monoid(op, unit, strategy=strategy, eq=eq)
+    _check_inverse()
+
+
+def verify_abelian_group(
+    op: Callable[[T, T], T],
+    unit: T,
+    inverse: Callable[[T], T],
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify the abelian (commutative) group laws.
+
+    Verifies the group laws (``verify_group``) plus commutativity, reusing
+    the existing commutativity law rather than duplicating it.
+
+    Parameters
+    ----------
+    op:
+        The binary operation to test.
+    unit:
+        The identity element.
+    inverse:
+        The inverse function: A -> A.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type.
+    """
+    verify_group(op, unit, inverse, strategy=strategy, eq=eq)
+    verify_commutative(op, strategy=strategy, eq=eq)
+
+
+# ---------------------------------------------------------------------------
+# Semiring (additive commutative monoid + multiplicative monoid +
+# distributivity + annihilation)
+# ---------------------------------------------------------------------------
+
+
+def verify_semiring(
+    add: Callable[[T, T], T],
+    mul: Callable[[T, T], T],
+    zero: T,
+    one: T,
+    *,
+    strategy: SearchStrategy[T],
+    eq: Callable[[T, T], bool],
+) -> None:
+    """Use Hypothesis to verify the semiring laws.
+
+    A semiring is an additive commutative monoid ``(add, zero)``, a
+    multiplicative monoid ``(mul, one)``, where ``mul`` distributes over
+    ``add`` on both sides and ``zero`` annihilates ``mul`` on both sides.
+
+    Parameters
+    ----------
+    add:
+        The additive binary operation.
+    mul:
+        The multiplicative binary operation.
+    zero:
+        The additive identity and multiplicative annihilator.
+    one:
+        The multiplicative identity.
+    strategy:
+        A Hypothesis strategy that produces values of the carrier type.
+    eq:
+        Equality oracle for the carrier type.
+    """
+
+    @given(a=strategy, b=strategy, c=strategy)
+    def _check_distributive(a: T, b: T, c: T) -> None:
+        assert_left_distributive(add, mul, a, b, c, eq=eq)
+        assert_right_distributive(add, mul, a, b, c, eq=eq)
+
+    @given(a=strategy)
+    def _check_annihilation(a: T) -> None:
+        assert_left_annihilation(mul, zero, a, eq=eq)
+        assert_right_annihilation(mul, zero, a, eq=eq)
+
+    verify_monoid(add, zero, strategy=strategy, eq=eq)
+    verify_commutative(add, strategy=strategy, eq=eq)
+    verify_monoid(mul, one, strategy=strategy, eq=eq)
+    _check_distributive()
+    _check_annihilation()
 
 
 # ---------------------------------------------------------------------------

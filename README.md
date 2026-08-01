@@ -4,7 +4,7 @@
   <img src="assets/logo.png" alt="lawcheck logo" width="160">
 </p>
 
-Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, functors, applicatives, monads, equivalence relations (Eq), and total orders (Ord), with a pluggable equality oracle.
+Property-based algebraic law testing for Python. Ready-made [Hypothesis](https://hypothesis.readthedocs.io) law suites for semigroups, monoids, commutative structures, groups, abelian groups, semirings, functors, applicatives, monads, equivalence relations (Eq), and total orders (Ord), with a pluggable equality oracle.
 
 ## The problem
 
@@ -53,6 +53,39 @@ verify_commutative(operator.add, strategy=st.integers(), eq=operator.eq)
 # Finds a counterexample for subtraction
 verify_semigroup(operator.sub, strategy=st.integers(), eq=operator.eq)
 # Raises with Hypothesis's shrunk minimal counterexample
+```
+
+### Group, abelian group, and semiring laws
+
+```python
+import operator
+from hypothesis import strategies as st
+from lawcheck import verify_group, verify_abelian_group, verify_semiring
+
+# Group: monoid laws + left and right inverse
+verify_group(operator.add, 0, operator.neg, strategy=st.integers(), eq=operator.eq)
+
+# Abelian group: group laws + commutativity (reuses verify_commutative)
+verify_abelian_group(
+    operator.add, 0, operator.neg, strategy=st.integers(), eq=operator.eq
+)
+
+# Semiring: additive commutative monoid + multiplicative monoid +
+# distributivity + annihilation by zero
+verify_semiring(
+    operator.add, operator.mul, 0, 1, strategy=st.integers(), eq=operator.eq
+)
+
+# The non-negative integers are a monoid under addition but not a group:
+# no function N -> N can satisfy the inverse laws, so the inverse check fails
+verify_group(
+    operator.add,
+    0,
+    lambda x: 0,
+    strategy=st.integers(min_value=0, max_value=100),
+    eq=operator.eq,
+)
+# Raises: Left inverse violated
 ```
 
 ### Functor, applicative, and monad laws
@@ -136,6 +169,9 @@ value_eq(1, 1)  # True
 | Semigroup | Associativity: `(a op b) op c == a op (b op c)` |
 | Monoid | Associativity + left identity + right identity |
 | Commutative | `a op b == b op a` |
+| Group | Monoid + left inverse: `op(x, inverse(x)) == identity`; right inverse: `op(inverse(x), x) == identity` |
+| Abelian group | Group + commutativity |
+| Semiring | Additive commutative monoid `(add, zero)` + multiplicative monoid `(mul, one)` + left/right distributivity of `mul` over `add` + annihilation: `mul(zero, x) == zero` and `mul(x, zero) == zero` |
 | Functor | Identity: `fmap(id) == id`; Composition: `fmap(f.g) == fmap(f).fmap(g)` |
 | Applicative | Identity: `ap(pure(id), v) == v`; Homomorphism: `ap(pure(f), pure(x)) == pure(f(x))`; Interchange: `ap(u, pure(y)) == ap(pure(lambda f: f(y)), u)`; Composition: `ap(ap(ap(pure(compose), u), v), w) == ap(u, ap(v, w))` |
 | Monad | Left identity, right identity, associativity of bind |

@@ -5,6 +5,36 @@ All notable changes to lawcheck are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 lawcheck uses [semantic versioning](https://semver.org/).
 
+## [0.4.0] - 2026-08-01
+
+### Added
+
+- Group laws (Monoid + inverse): two pure primitives (`holds_left_inverse`,
+  `holds_right_inverse`, `op(x, inverse(x)) == identity` and
+  `op(inverse(x), x) == identity`) and their `assert_*` counterparts, plus
+  the `verify_group` Hypothesis runner. `verify_group` also checks the
+  underlying Monoid laws (associativity, left and right identity), so a
+  group is verified as a whole.
+- Abelian group as the commutative variant: `verify_abelian_group` composes
+  `verify_group` with the existing `verify_commutative`, reusing the
+  commutativity law rather than duplicating it.
+- Semiring laws over two operations (`add`, `mul`) with identities (`zero`,
+  `one`): four pure primitives (`holds_left_distributive`,
+  `holds_right_distributive`, `holds_left_annihilation`,
+  `holds_right_annihilation`) and their `assert_*` counterparts, plus the
+  `verify_semiring` Hypothesis runner, which checks the additive commutative
+  monoid, the multiplicative monoid, both distributivity laws, and both
+  annihilation-by-zero laws.
+- Meta-tests: `int` under addition with `inverse = neg` is a group and an
+  abelian group; the non-negative integers under addition are a genuine
+  monoid but not a group, so the inverse law (and only the inverse law) is
+  caught failing. `int` under `+` and `*` with zero and one is a semiring;
+  bitwise AND (a genuine associative operation with identity `-1` that is
+  annihilated by zero) is caught failing distributivity specifically; the
+  `(max, +)` tropical semiring with a finite stand-in for negative infinity
+  is caught failing annihilation specifically, with every other law passing
+  in both cases.
+
 ## [0.3.0] - 2026-06-23
 
 ### Added
